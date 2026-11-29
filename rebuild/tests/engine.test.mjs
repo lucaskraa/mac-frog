@@ -37,3 +37,15 @@ assert(WORLD.rooms.filter(r=>r.scene).length===42,"identidade das salas");assert
 return "10 moscas capturáveis do chão, auto-mira, objetivo inicial e subida por saltos testados";
 }
 test("Orientação, captura e plataformas verticais",()=>console.log(navigationChecks(WORLD,createGame,nextObjective)));
+
+function resetChecks(WORLD,createGame){
+const assert=(v,msg)=>{if(!v)throw Error(msg);};
+let g=createGame(WORLD,{version:1,checkpoint:"B01",visited:["A01","B01"],forms:["base","vento"],bosses:[],gates:[]});
+g.state.hp=1;g.state.mode="dead";g.state.enemy.hp=1;g.state.player.x=600;g.state.cd={"vento:q":99};g.state.anchor={x:300,y:40};g.state.form="vento";g.restart();
+assert(g.state.room==="B01"&&g.state.mode==="play"&&g.state.hp===100,"reset sala");
+assert(g.state.forms.has("vento")&&g.state.enemy.hp===g.state.enemy.max&&g.state.form==="base"&&!g.state.anchor&&!Object.keys(g.state.cd).length,"progress and reset combat");
+g.transition(g.room().doors.find(d=>!d.gate).dir);g.restart("checkpoint");assert(g.state.room==="B01","checkpoint");
+let n=createGame(WORLD);assert(n.state.room==="A01"&&n.state.forms.size===1&&n.state.visited.size===1,"new game");
+return "Reinício da sala, retorno ao abrigo e jogo novo verificados";
+}
+test("Reinício de sala, abrigo e novo jogo",()=>console.log(resetChecks(WORLD,createGame)));
