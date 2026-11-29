@@ -12,11 +12,11 @@ Abra http://localhost:8765/rebuild/ no navegador.
 Controles: A/D, espaço, Shift, J, K, W/S, Q/E/R, M, Tab e Esc. Para subir, use a língua nos pontos de ancoragem, segure W para recolher e solte com espaço para alcançar a passagem superior. Desça pelo buraco de uma passagem aberta. Selecione uma forma descoberta em Tab e capture a essência com K. Os saves desta versão são independentes dos anteriores.
 
 ## Implementado
-- Motor independente em módulos ES; dados de 36 salas e 41 conexões bidirecionais em 6 regiões.
+- Motor independente em módulos ES; dados de 42 salas e 50 conexões bidirecionais em 6 regiões.
 - Dez moscas, captura pela língua, seleção das formas, habilidades Q/E/R (30 implementações iniciais), energia, recargas, ataque básico, balanço pendular, colisão de plataformas e passagens elementais.
 - Quatro inimigos, dois chefes com estados de fase, vitória, checkpoint e armazenamento local.
 - Mapa derivado dos dados reais das salas, HUD, menus e bestiário.
-- Arte procedural original em resolução baixa, 11 atlases de 12 estados x 8 quadros gerados sob demanda. A arte é um ponto de partida, não spritesheets finais revisados. Efeitos sonoros sintetizados básicos.
+- Arte procedural original em resolução baixa, 11 atlases de 18 estados x 12 quadros gerados sob demanda. A arte é um ponto de partida, não spritesheets finais revisados. Efeitos sonoros sintetizados básicos.
 
 ## Verificação
 ```sh
@@ -28,8 +28,15 @@ Teste de navegador separado: instale Playwright e Chromium, inicie o servidor ac
 
 ## Bloqueadores de lançamento
 - Produzir PNGs/spritesheets e tilesets persistentes, animações realmente exclusivas para cada ataque e forma, design de moscas mais distinto, efeitos e chefes finalizados; inspeção visual de todos os quadros.
-- Melhorar a geometria do mundo: o grafo atual usa disposição serpentina e atalhos contíguos, não replica todas as conexões do documento; as salas ainda usam plataformas básicas, sem toda a variedade artesanal, água nadável, perigos e interações ambientais únicas exigidas.
+- Melhorar a geometria do mundo: o grafo central ainda usa disposição serpentina, agora com seis ramificações externas e atalhos contíguos, não replica todas as conexões do documento; as salas ainda usam plataformas básicas, sem toda a variedade artesanal, água nadável, perigos e interações ambientais únicas exigidas.
 - As passivas de defesa, velocidade, gravidade e alguns efeitos estão implementadas; outras ainda precisam de comportamento ambiental específico. Ataques normais compartilham parte da lógica; IA e fases precisam de padrões distintos adicionais.
-- Trilha sonora, áudio final, controles remapeáveis e gamepad, mapa com zoom e marcadores, animações de transformação e narrativa final.
+- Trilha sonora, áudio final, controles remapeáveis e gamepad, mapa com marcadores personalizados, animações de transformação e narrativa final.
 - Teste integral de campanha sem preparar estado, validação visual em navegador, balanceamento, FPS e acessibilidade em hardware fraco.
 - Somente substituir a entrada pública depois de concluir e validar os itens acima.
+
+## Atualização — exploração e arte
+- Seis salas opcionais conectadas fisicamente, nove novas conexões, depressões de terreno e escadas de plataformas para as saídas superiores.
+- Dez ninhos com moscas mais baixas, alcance maior e auto-mira; HUD mostra o objetivo alcançável e o mapa destaca a rota dourada. Orientação opcional nas configurações. Zoom de 1x a 3x.
+- 18 estados x 12 quadros por forma (2.376 células geradas), incluindo segundo soco, chute aéreo, balanço, engolir, transformação e aterrissagem. Moscas têm diferenças de asas e anatomia, cenários têm assinaturas por ambiente e texturas mais elaboradas.
+- O teste determinístico verificou 42 salas, 50 conexões, captura das dez moscas a partir de posições no chão, auto-mira e subida por saltos em B01. A renderização foi exercitada com Canvas simulado, sem inspeção visual real. A campanha integral ainda não foi aprovada.
+- O teste de Chromium agora captura a primeira mosca via teclado e exporta 11 atlases PNG, 42 cenários PNG e o manifesto de células para o artefato do GitHub Actions. O resultado da execução do CI ainda não foi confirmado. Os PNGs não foram gravados no repositório nesta etapa; a arte é gerada em runtime.
