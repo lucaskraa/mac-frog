@@ -13,7 +13,7 @@ await page.waitForFunction(()=>document.querySelector("#room")?.textContent.incl
 await page.keyboard.up("d");
 await page.keyboard.press("m");
 await page.getByRole("heading",{name:"Cartografia do mangue"}).waitFor();
-assert.equal(await page.locator(".mapbox svg rect").count(),36);
+assert.equal(await page.locator(".mapbox svg rect").count(),42);
 await page.screenshot({path:"rebuild-map.png"});
 await page.getByRole("button",{name:"Voltar ao jogo"}).click();
 await page.keyboard.press("Tab");
