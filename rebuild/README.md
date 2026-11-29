@@ -46,3 +46,9 @@ Teste de navegador separado: instale Playwright e Chromium, inicie o servidor ac
 - A forma base utiliza poses desenhadas distintas de corrida, salto, queda, soco, chute, esquiva e língua. As outras dez formas usam seus próprios desenhos com animação híbrida por partes e efeitos elementais; ainda não possuem sequências de desenhos independentes para cada habilidade.
 - O carregamento dos três recursos é obrigatório antes de iniciar o jogo. O motor gera atlases em runtime de 18 estados × 12 quadros para cada forma usando os PNGs novos. As moscas têm sprites próprios e os menus exibem retratos das formas desbloqueadas.
 - CRC dos três PNGs verificado antes do envio; renderização de 2.376 quadros de MAC e 120 amostras de moscas exercitada em Canvas simulado. A lógica original de mapa, combate e captura passou novamente nos testes isolados. A inspeção do navegador real e o acabamento das animações elementais continuam pendentes.
+
+## Publicação — arte natural e reinício
+- A entrada principal passa a carregar o motor de reconstrução. O carregador anterior está preservado em legacy-v10.html e na branch de segurança. O save antigo é independente; não é convertido automaticamente.
+- PNGs reais locais: assets/mac-natural-base.png (16 poses, 36×36), assets/mac-natural-forms.png (11 células, 36×36) e assets/mac-natural-flies.png (10 células, 20×20). A base tem anatomia mais próxima de anfíbios reais. As formas mantêm animação híbrida, não desenhos separados para cada ataque.
+- T abre o menu de reinício: sala, abrigo ou novo jogo com confirmação. Sala e abrigo preservam descobertas; novo jogo substitui apenas o save desta reconstrução.
+- Verificação de lógica de reinício executada; a suíte de navegador também foi adaptada à página principal. A inspeção visual real e a publicação do GitHub Pages ainda precisam ser verificadas.

@@ -5,10 +5,14 @@ const browser=await chromium.launch({headless:true});
 const page=await browser.newPage({viewport:{width:1120,height:780}});
 const errors=[];page.on("pageerror",e=>errors.push(e.message));
 try{
-await page.goto("http://127.0.0.1:8765/rebuild/",{waitUntil:"networkidle"});
+await page.goto("http://127.0.0.1:8765/",{waitUntil:"networkidle"});
 await page.getByRole("button",{name:"Novo jogo"}).click();
 await page.waitForFunction(()=>document.querySelector("#room")?.textContent.includes("A01"));
 await page.screenshot({path:"rebuild-start.png"});
+await page.keyboard.press("t");
+await page.getByRole("button",{name:"Reiniciar sala atual",exact:true}).click();
+await page.waitForFunction(()=>document.querySelector("#room")?.textContent.includes("A01"));
+
 await page.keyboard.down("d");
 await page.waitForFunction(()=>document.querySelector("#room")?.textContent.includes("A02"),{},{timeout:12000});
 await page.keyboard.up("d");
