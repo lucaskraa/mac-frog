@@ -70,5 +70,14 @@ const down=room().doors.find(d=>d.dir==="down"),hole=down&&allowed(down)&&Math.a
 if(!hole&&p.y>=floor){p.y=floor;p.vy=0;p.ground=true;}if(p.y>H+5){if(transition("down"))return;p.y=FLOOR;p.vy=0;}if(p.x<7||p.x>633){if(transition(p.x<7?"left":"right"))return;p.x=clamp(p.x,7,633);p.vx=0;}if(p.y<=105&&Math.abs(p.x-320)<75&&input.up){if(transition("up"))return;}p.y=Math.max(26,p.y);if(!wasGround&&p.ground)p.land=.15;
 enemyStep(s.enemy);for(const a of s.shots){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;if(a.hostile){if(Math.hypot(a.x-p.x,a.y-(p.y-18))<22){hurt(a.n);a.life=0;}}else if(s.enemy?.hp>0&&Math.hypot(a.x-s.enemy.x,a.y-(s.enemy.y-s.enemy.size*.5))<s.enemy.size*.75){damage(s.enemy,a.n);if(a.kind==="veneno")s.enemy.poison=4;a.life=0;}}s.shots=s.shots.filter(a=>a.life>0&&a.x>-20&&a.x<W+20);for(const a of s.effects)a.time-=dt;s.effects=s.effects.filter(a=>a.time>0);
 }
-enter(s.room);return {state:s,step,choose,transition,tongue,save,room,anchors,allowed,normal,ability};
+function restart(target="room"){
+ const id=target==="checkpoint"||room().event==="ending"?s.checkpoint:s.room;
+ s.mode="play";s.hp=100;s.energy=100;s.ultimate=0;s.form="base";s.cd={};s.comboTime=0;s.noticeTime=0;
+ for(const k of ["coyote","buffer","inv","roll","shield","stealth","burrow","land"])p[k]=0;
+ p.face=1;p.airJump=false;enter(id);p.ground=true;p.inv=.6;
+ // Avoid spawning directly over a floor opening or depression.
+ if(room().basins.some(([a,b])=>p.x>a&&p.x<b))p.y=340;
+ msg(target==="checkpoint"?"Retornou ao último abrigo":"Sala reiniciada");return true;
+}
+enter(s.room);return {state:s,step,choose,transition,tongue,save,room,anchors,allowed,normal,ability,restart};
 }
