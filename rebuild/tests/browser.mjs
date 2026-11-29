@@ -35,6 +35,7 @@ await mkdir("rebuild-art-export",{recursive:true});
 const manifest=await page.evaluate(async()=>{
  const {WORLD}=await import("/rebuild/world.mjs");
  const {makeArt,getAtlas}=await import("/rebuild/art.mjs");
+ const {loadSpriteArt,spritesReady}=await import("/rebuild/sprite-render.mjs");await loadSpriteArt();if(!spritesReady())throw Error("Sprites originais não carregados");
  const art=makeArt();
  return {forms:art.forms,states:art.states,frames:art.frames,cell:{width:96,height:96},rooms:WORLD.rooms.map(r=>r.id)};
 });
