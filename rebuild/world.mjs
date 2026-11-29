@@ -26,14 +26,40 @@ const gates={A04:"vento",B02:"areia",B04:"lama",C02:"raizes",C04:"agua",D02:"ven
 function link(a,b,gate=null,shortcut=false){let dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)+Math.abs(dy)!==1)throw Error("Porta não adjacente");let d=dx>0?"right":dx<0?"left":dy>0?"down":"up",op={right:"left",left:"right",down:"up",up:"down"}[d];if(a.doors.some(p=>p.dir===d)||b.doors.some(p=>p.dir===op))throw Error("Porta duplicada");a.doors.push({to:b.id,dir:d,gate,shortcut});b.doors.push({to:a.id,dir:op,gate,shortcut});}
 for(let i=1;i<rooms.length;i++)link(rooms[i-1],rooms[i],gates[rooms[i].id]||null);
 for(const [a,b,g] of [["A02","B05","raizes"],["B03","C04","agua"],["B05","C02","raizes"],["C03","D04","eco"],["D02","E05","sal"],["E03","F04","sal"]])link(rooms.find(r=>r.id===a),rooms.find(r=>r.id===b),g,true);
+// Ramificações reais nas bordas do mapa, com rotas alternativas e salas opcionais.
+const extra=[
+["A07",-1,0,0,"Píer das conchas",null,"rest",[[52,250,128],[235,188,112],[445,132,120]],"pier",[]],
+["B07",-1,1,1,"Gruta da maré antiga",null,"aranha",[[70,255,110],[220,188,116],[410,126,130]],"cave",[[198,366]]],
+["A08",2,-1,0,"Mirante das bromélias",null,null,[[58,252,100],[200,176,125],[374,115,105],[500,205,80]],"canopy",[]],
+["A09",3,-1,0,"Ponte dos galhos",null,"garca",[[38,228,110],[255,148,126],[475,230,110]],"bridge",[[174,466]]],
+["C07",6,2,2,"Poço das águas claras",null,"rest",[[64,236,120],[248,178,132],[467,106,120]],"lagoon",[[184,448]]],
+["D07",6,3,3,"Ruína afundada",null,"barata",[[50,254,112],[218,192,142],[428,128,144]],"ruin",[[190,420]]]
+].map(([id,x,y,region,name,fly,event,platforms,scene,basins])=>({id,x,y,region,name,fly,event,platforms,scene,basins,doors:[]}));
+rooms.push(...extra);
+for(const [a,b,g] of [["A01","A07",null],["A07","B07",null],["B07","B06","raizes"],["A03","A08","vento"],["A08","A09",null],["A09","A04","vento"],["C06","C07",null],["C07","D07",null],["D07","D01","veneno"]])link(rooms.find(r=>r.id===a),rooms.find(r=>r.id===b),g,true);
+// Assinaturas visuais e depressões rasas correspondem à geometria efetivamente usada pelo motor.
+const signatures={A01:"shore",A02:"shrine",A03:"nest",A04:"bridge",A05:"dunes",A06:"fork",B01:"dunes",B02:"cave",B03:"nest",B04:"ruin",B05:"nest",B06:"bridge",C01:"lagoon",C02:"bridge",C03:"nest",C04:"lagoon",C05:"nest",C06:"shrine",D01:"shore",D02:"lagoon",D03:"nest",D04:"ruin",D05:"arena",D06:"nest",E01:"canopy",E02:"ruin",E03:"nest",E04:"cave",E05:"nest",E06:"canopy",F01:"ruin",F02:"lagoon",F03:"bridge",F04:"shrine",F05:"arena",F06:"shrine"};
+const depressions={A04:[[168,268],[400,478]],B01:[[230,360]],C01:[[190,300],[410,500]],C04:[[120,235],[410,510]],D02:[[185,290]],E04:[[180,270]],F02:[[150,280],[420,530]]};
+const nestPositions={vento:[260,267],areia:[385,267],lama:[260,267],raizes:[420,267],agua:[260,267],veneno:[390,267],eco:[255,267],trovao:[415,267],sombra:[270,267],sal:[385,267]};
+for(const r of rooms){r.scene??=signatures[r.id];r.basins??=depressions[r.id]||[];if(r.fly)r.nest=nestPositions[r.fly];r.climb=r.doors.some(d=>d.dir==="up")?[[266,245,108],[266,175,108],[266,105,108]]:[];}
 return {regions,forms,rooms};
 }
 function validateWorld(data){
 const {rooms,forms}=data,byId=new Map(rooms.map(r=>[r.id,r]));const discovered=new Set(["base"]),visited=new Set(["A01"]),bosses=new Set();
 for(const r of rooms){for(const d of r.doors){const back=byId.get(d.to)?.doors.find(x=>x.to===r.id);if(!back||back.gate!==d.gate)throw Error("Porta sem retorno: "+r.id);}}
 let changed=true;while(changed){changed=false;for(const id of [...visited]){const r=byId.get(id);if(r.fly&&!discovered.has(r.fly)){discovered.add(r.fly);changed=true;}if(["rastro","varko"].includes(r.event)&&!bosses.has(r.event)){bosses.add(r.event);changed=true;}for(const d of r.doors){if((!d.gate||discovered.has(d.gate)||bosses.has(d.gate))&&!visited.has(d.to)){visited.add(d.to);changed=true;}}}}
-if(visited.size!==36||discovered.size!==11||!bosses.has("varko"))throw Error("Progressão bloqueada");if(new Set(rooms.map(r=>r.x+","+r.y)).size!==36)throw Error("Salas sobrepostas");if(forms.filter(f=>f.id!=="base").some(f=>!f.q||!f.e||!f.r||f.passives.length!==2))throw Error("Forma incompleta");
+if(visited.size!==rooms.length||discovered.size!==11||!bosses.has("varko"))throw Error("Progressão bloqueada");if(new Set(rooms.map(r=>r.x+","+r.y)).size!==rooms.length)throw Error("Salas sobrepostas");if(forms.filter(f=>f.id!=="base").some(f=>!f.q||!f.e||!f.r||f.passives.length!==2))throw Error("Forma incompleta");
 return {rooms:visited.size,forms:discovered.size,bosses:[...bosses],doors:rooms.reduce((a,r)=>a+r.doors.length,0)/2};
 }
 export const WORLD=worldData();
 export {validateWorld};
+
+export function nextObjective(world,state){
+const byId=new Map(world.rooms.map(r=>[r.id,r])), queue=[{id:state.room,path:[]}], seen=new Set([state.room]);
+const accessible=d=>!d.gate||state.forms.has(d.gate)||state.bosses.has(d.gate);
+let boss=null;
+while(queue.length){const here=queue.shift(),room=byId.get(here.id);if(room.fly&&!state.forms.has(room.fly))return {room:room.id,fly:room.fly,path:here.path};
+if(!boss&&(room.event==="rastro"||room.event==="varko")&&!state.bosses.has(room.event))boss={room:room.id,boss:room.event,path:here.path};
+for(const door of room.doors){if(seen.has(door.to)||!accessible(door))continue;seen.add(door.to);queue.push({id:door.to,path:[...here.path,{from:room.id,...door}]});}}
+return boss;
+}
