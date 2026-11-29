@@ -1,0 +1,32 @@
+name: MAC Manguezal rebuild verification
+on:
+  push:
+    branches: [feature/mac-manguezal-rebuild]
+    paths: ['rebuild/**', '.github/workflows/mac-manguezal-rebuild.yml']
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test deterministic engine
+        run: node --test rebuild/tests/engine.test.mjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/mac-rebuild.log 2>&1 &
+          sleep 2
+          node rebuild/tests/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-manguezal-browser-screenshots
+          path: rebuild-*.png
+          if-no-files-found: warn
