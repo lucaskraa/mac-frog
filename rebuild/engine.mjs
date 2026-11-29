@@ -12,8 +12,8 @@ const allowed=d=>!d.gate||s.gates.has(gateKey(d))||(bosses.has(d.gate)?s.bosses.
 function enter(id,from){
 s.room=id;s.visited.add(id);s.anchor=s.aim=s.attack=null;s.combo=0;s.effects=[];s.shots=[];
 p.vx=p.vy=0;p.ground=false;p.airJump=false;p.burrow=0;
-p.x=from==="left"?26:from==="right"?614:from==="up"||from==="down"?320:90;
-p.y=from==="up"?42:from==="down"?267:FLOOR;
+p.x=from==="left"?26:from==="right"?614:from==="up"||from==="down"?390:90;
+p.y=from==="up"?42:FLOOR;
 const r=room(),cfg={teiu:[62,18,75,30],aranha:[46,13,115,25],barata:[56,17,85,27],garca:[52,19,105,31],rastro:[210,23,150,48],varko:[380,27,124,58]}[r.event];
 s.fly=r.fly&&!s.forms.has(r.fly)?{id:r.fly,x:355,y:208,t:0,stored:false}:null;
 s.enemy=cfg&&!s.bosses.has(r.event)?{id:r.event,x:477,y:r.event==="garca"?220:FLOOR,hp:cfg[0],max:cfg[0],damage:cfg[1],speed:cfg[2],size:cfg[3],face:-1,stage:"patrol",time:.6,phase:1,pattern:0,stun:0,poison:0,slow:0,flash:0}:null;
@@ -26,7 +26,7 @@ function anchors(){return [{x:320,y:35},...room().platforms.map(([x,y,w])=>({x:x
 function tongue(up=false){if(s.anchor){s.anchor=null;return true;}if(s.aim)return false;const mouth={x:p.x+p.face*12,y:p.y-30},reach=s.form==="raizes"?260:190,face=a=>up?a.y<mouth.y+10:(a.x-mouth.x)*p.face>=-8;
 if(s.fly&&distance(mouth,s.fly)<=reach&&(s.fly.stored||face(s.fly))){s.aim={kind:"fly",target:s.fly,t:0,max:.32};return true;}
 const a=anchors().filter(a=>distance(mouth,a)<=reach&&a.y<mouth.y&&face(a)).sort((a,b)=>distance(mouth,a)-distance(mouth,b))[0];
-s.aim={kind:a?"anchor":"miss",target:a||{x:clamp(mouth.x+p.face*reach,0,W),y:up?Math.max(0,mouth.y-100):mouth.y},t:0,max:a?.x!==undefined?.16:.22};return !!a;}
+s.aim={kind:a?"anchor":"miss",target:a||{x:clamp(mouth.x+p.face*reach,0,W),y:up?Math.max(0,mouth.y-100):mouth.y},t:0,max:a ? .16 : .22};return !!a;}
 function hurt(n){if(p.inv>0||p.roll>0||p.burrow>0||s.mode!=="play")return;if(p.shield>0)n*=.25;s.hp=Math.max(0,s.hp-n/f().defense);p.inv=.8;p.vx=-p.face*155;p.vy=-140;s.anchor=null;if(s.hp===0){s.mode="dead";msg("MAC caiu • Enter para retornar");}}
 function damage(e,n,knock=0){if(!e||e.hp<=0)return;e.hp=Math.max(0,e.hp-n);e.flash=.12;s.ultimate=clamp(s.ultimate+n*.7,0,100);if(!bosses.has(e.id)){e.x=clamp(e.x+knock,30,610);if(n>=20)e.stun=.24;}if(e.hp<=0){if(bosses.has(e.id))s.bosses.add(e.id);msg(e.id+" derrotado");s.energy=Math.min(100,s.energy+15);}}
 function area(kind,x,y,r,n,extra={}){s.effects.push({kind,x,y,r,time:.4,max:.4});const e=s.enemy;if(e?.hp>0&&Math.hypot(e.x-x,e.y-e.size*.5-y)<r+e.size*.55){damage(e,n,p.face*(extra.knock||0));if(extra.stun)e.stun=extra.stun;if(extra.poison)e.poison=extra.poison;if(extra.slow)e.slow=extra.slow;}}
