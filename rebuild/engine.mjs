@@ -15,16 +15,16 @@ p.vx=p.vy=0;p.ground=false;p.airJump=false;p.burrow=0;
 p.x=from==="left"?26:from==="right"?614:from==="up"||from==="down"?390:90;
 p.y=from==="up"?42:FLOOR;
 const r=room(),cfg={teiu:[62,18,75,30],aranha:[46,13,115,25],barata:[56,17,85,27],garca:[52,19,105,31],rastro:[210,23,150,48],varko:[380,27,124,58]}[r.event];
-s.fly=r.fly&&!s.forms.has(r.fly)?{id:r.fly,x:355,y:208,t:0,stored:false}:null;
+s.fly=r.fly&&!s.forms.has(r.fly)?{id:r.fly,x:r.nest[0],y:r.nest[1],t:0,stored:false}:null;
 s.enemy=cfg&&!s.bosses.has(r.event)?{id:r.event,x:477,y:r.event==="garca"?220:FLOOR,hp:cfg[0],max:cfg[0],damage:cfg[1],speed:cfg[2],size:cfg[3],face:-1,stage:"patrol",time:.6,phase:1,pattern:0,stun:0,poison:0,slow:0,flash:0}:null;
 if(r.event==="rest"){s.checkpoint=id;s.hp=s.energy=100;msg("Descanso • progresso salvo");}
-else if(r.event==="ending"){s.mode="won";msg("O manguezal respira novamente.");}else msg(r.name);
+else if(r.event==="ending"){s.mode="won";msg("O manguezal respira novamente.");}else msg(r.fly&&!s.forms.has(r.fly)?"Mosca "+forms.get(r.fly).fly+" nesta sala • aproxime-se e use K":r.name);
 }
 function transition(dir){const d=room().doors.find(d=>d.dir===dir);if(!d)return false;if(!allowed(d)){msg("Caminho fechado: "+(forms.get(d.gate)?.name||"derrote "+d.gate));return false;}s.gates.add(gateKey(d));enter(d.to,{left:"right",right:"left",up:"down",down:"up"}[dir]);return true;}
 function choose(id){if(!s.forms.has(id)||s.fly||s.anchor||s.attack)return false;if(id==="base"){s.form=id;msg("Forma base");return true;}if(id===s.form)return true;s.fly={id,x:clamp(p.x+p.face*52,24,W-24),y:clamp(p.y-38,25,280),t:0,stored:true};msg("Capture "+forms.get(id).fly+" com K");return true;}
 function anchors(){return [{x:320,y:35},...room().platforms.map(([x,y,w])=>({x:x+w/2,y:Math.max(25,y-85)}))];}
-function tongue(up=false){if(s.anchor){s.anchor=null;return true;}if(s.aim)return false;const mouth={x:p.x+p.face*12,y:p.y-30},reach=s.form==="raizes"?260:190,face=a=>up?a.y<mouth.y+10:(a.x-mouth.x)*p.face>=-8;
-if(s.fly&&distance(mouth,s.fly)<=reach&&(s.fly.stored||face(s.fly))){s.aim={kind:"fly",target:s.fly,t:0,max:.32};return true;}
+function tongue(up=false){if(s.anchor){s.anchor=null;return true;}if(s.aim)return false;const mouth={x:p.x+p.face*12,y:p.y-30},reach=s.form==="raizes"?275:220,face=a=>up?a.y<mouth.y+10:(a.x-mouth.x)*p.face>=-8;
+if(s.fly&&distance(mouth,s.fly)<=reach){s.aim={kind:"fly",target:s.fly,t:0,max:.42};p.face=s.fly.x<p.x?-1:1;return true;}
 const a=anchors().filter(a=>distance(mouth,a)<=reach&&a.y<mouth.y&&face(a)).sort((a,b)=>distance(mouth,a)-distance(mouth,b))[0];
 s.aim={kind:a?"anchor":"miss",target:a||{x:clamp(mouth.x+p.face*reach,0,W),y:up?Math.max(0,mouth.y-100):mouth.y},t:0,max:a ? .16 : .22};return !!a;}
 function hurt(n){if(p.inv>0||p.roll>0||p.burrow>0||s.mode!=="play")return;if(p.shield>0)n*=.25;s.hp=Math.max(0,s.hp-n/f().defense);p.inv=.8;p.vx=-p.face*155;p.vy=-140;s.anchor=null;if(s.hp===0){s.mode="dead";msg("MAC caiu • Enter para retornar");}}
@@ -56,7 +56,7 @@ const sensed=(p.stealth<=0||boss)&&d<(boss?640:spider?180:220);if(sensed&&d<reac
 const v=e.speed*(e.slow>0?.45:1)*(boss?1+.18*(phase-1):1);if(sensed){e.face=dir;e.x=clamp(e.x+dir*v*dt,24,616);if(fly)e.y+=clamp(p.y-36-e.y,-80*dt,80*dt);else if(spider)e.y+=clamp(p.y-e.y,-30*dt,30*dt);}else{if(e.x<340||e.x>570)e.face=e.x<340?1:-1;e.x=clamp(e.x+e.face*v*.38*dt,30,610);}if(e.id==="barata")e.y=FLOOR-3+Math.sin(s.clock*4)*3;}
 function step(input={},pressed={}){s.clock+=dt;s.noticeTime=Math.max(0,s.noticeTime-dt);if(s.mode!=="play"){if(pressed.enter&&s.mode==="dead"){s.hp=s.energy=100;s.ultimate=0;s.form="base";p.inv=.6;s.mode="play";enter(s.checkpoint);}return;}
 for(const k of Object.keys(s.cd))s.cd[k]=Math.max(0,s.cd[k]-dt);for(const k of ["inv","roll","shield","stealth","burrow","buffer","coyote"])p[k]=Math.max(0,p[k]-dt);s.comboTime=Math.max(0,s.comboTime-dt);s.energy=Math.min(100,s.energy+dt*9);
-if(s.fly&&!s.fly.stored&&!s.aim){s.fly.t+=dt;const i=world.forms.findIndex(f=>f.id===s.fly.id);s.fly.x=355+Math.sin(s.fly.t*(1.2+i*.13))*36;s.fly.y=206+Math.cos(s.fly.t*(2+i*.08))*22;}
+if(s.fly&&!s.fly.stored&&!s.aim){s.fly.t+=dt;const i=world.forms.findIndex(f=>f.id===s.fly.id);const [nx,ny]=room().nest;s.fly.x=nx+Math.sin(s.fly.t*(1.2+i*.13))*18;s.fly.y=ny+Math.cos(s.fly.t*(2+i*.08))*10;}
 if(pressed.k)tongue(input.up);if(pressed.j)normal();for(const k of ["q","e","r"])if(pressed[k])ability(k);
 if(s.aim){const a=s.aim;a.t+=dt;if(a.t>=a.max){if(a.kind==="fly"&&s.fly===a.target){s.form=s.fly.id;s.forms.add(s.form);s.fly=null;msg(f().name);s.effects.push({kind:s.form,x:p.x,y:p.y-20,r:55,time:.55,max:.55});}if(a.kind==="anchor"){s.anchor={...a.target,len:clamp(Math.hypot(p.x-a.target.x,p.y-28-a.target.y),35,260)};p.ground=false;}s.aim=null;}}
 if(s.attack){const a=s.attack;a.t+=dt;if(!a.done&&a.t>=a.active){a.done=true;perform(a);}if(a.t>=a.max)s.attack=null;}
@@ -66,8 +66,8 @@ if(!input.jump&&p.vy<-190&&!s.anchor)p.vy+=1000*dt;if(pressed.roll&&p.roll<=0&&!
 if(p.roll<=0&&p.burrow<=0){const target=dir*170*f().speed*(input.down?.4:1),acc=(s.form==="trovao"?2100:1500)*dt;p.vx+=clamp(target-p.vx,-acc,acc);}
 const old=p.y;p.vy=Math.min(p.vy+900*(s.form==="vento"?.68:1)*dt,600);p.x+=p.vx*dt;p.y+=p.vy*dt;p.ground=false;
 if(s.anchor){const a=s.anchor;if(input.up)a.len=Math.max(26,a.len-110*dt);const dx=p.x-a.x,dy=p.y-28-a.y,l=Math.hypot(dx,dy);if(l>a.len){const nx=dx/l,ny=dy/l;p.x=a.x+nx*a.len;p.y=a.y+ny*a.len+28;const v=p.vx*nx+p.vy*ny;if(v>0){p.vx-=v*nx;p.vy-=v*ny;}}}
-const down=room().doors.find(d=>d.dir==="down"),hole=down&&allowed(down)&&Math.abs(p.x-320)<45,platforms=[...room().platforms,...(room().doors.some(d=>d.dir==="up")?[[266,105,108]]:[])];if(p.vy>=0&&!input.down)for(const [x,y,w] of platforms){if(old<=y&&p.y>=y&&p.x+10>x&&p.x-10<x+w){p.y=y;p.vy=0;p.ground=true;break;}}
-if(!hole&&p.y>=FLOOR){p.y=FLOOR;p.vy=0;p.ground=true;}if(p.y>H+5){if(transition("down"))return;p.y=FLOOR;p.vy=0;}if(p.x<7||p.x>633){if(transition(p.x<7?"left":"right"))return;p.x=clamp(p.x,7,633);p.vx=0;}if(p.y<62&&Math.abs(p.x-320)<75&&input.up){if(transition("up"))return;}p.y=Math.max(26,p.y);
+const down=room().doors.find(d=>d.dir==="down"),hole=down&&allowed(down)&&Math.abs(p.x-320)<45,platforms=[...room().platforms,...room().climb];const floor=room().basins.some(([a,b])=>p.x>a&&p.x<b)?340:FLOOR;if(p.vy>=0&&!input.down)for(const [x,y,w] of platforms){if(old<=y&&p.y>=y&&p.x+10>x&&p.x-10<x+w){p.y=y;p.vy=0;p.ground=true;break;}}
+if(!hole&&p.y>=floor){p.y=floor;p.vy=0;p.ground=true;}if(p.y>H+5){if(transition("down"))return;p.y=FLOOR;p.vy=0;}if(p.x<7||p.x>633){if(transition(p.x<7?"left":"right"))return;p.x=clamp(p.x,7,633);p.vx=0;}if(p.y<=105&&Math.abs(p.x-320)<75&&input.up){if(transition("up"))return;}p.y=Math.max(26,p.y);
 enemyStep(s.enemy);for(const a of s.shots){a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;if(a.hostile){if(Math.hypot(a.x-p.x,a.y-(p.y-18))<22){hurt(a.n);a.life=0;}}else if(s.enemy?.hp>0&&Math.hypot(a.x-s.enemy.x,a.y-(s.enemy.y-s.enemy.size*.5))<s.enemy.size*.75){damage(s.enemy,a.n);if(a.kind==="veneno")s.enemy.poison=4;a.life=0;}}s.shots=s.shots.filter(a=>a.life>0&&a.x>-20&&a.x<W+20);for(const a of s.effects)a.time-=dt;s.effects=s.effects.filter(a=>a.time>0);
 }
 enter(s.room);return {state:s,step,choose,transition,tongue,save,room,anchors,allowed,normal,ability};
