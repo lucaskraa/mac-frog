@@ -88,13 +88,42 @@ else {const fox=e.id==="rastro",body=fox?44:30,skin=fox?"#a68a66":"#747d57",dark
 c.restore();if(e.stage==="windup"){c.fillStyle="#f1ce88";c.fillRect(x-10,y-(e.id==="varko"?93:boss?65:40),20*Math.min(1,e.time/.6),2);} }
 function noise(x,y){let z=(x*374761393+y*668265263)|0;z=(z^(z>>>13))*1274126177;return (z^(z>>>16))>>>0;}
 const biome=[["#102f2c","#23483c","#476a4b","#283e32","#72856a"],["#253c38","#506358","#927956","#544737","#c0a77b"],["#102b3b","#235064","#427e85","#233b43","#789f93"],["#252f29","#4a5133","#747f46","#3d4a31","#a6ab67"],["#24283d","#414362","#667080","#303a49","#858e9b"],["#282e35","#4c5050","#8a8171","#49463c","#c5b799"]];
+// Composições específicas de mangue, restinga, gruta, ponte, lago, copa e ruínas.
 export function drawScenery(c,r,t){
-const [sky,far,mid,soil,edge]=biome[r.region],seed=r.x*19+r.y*37;
-c.fillStyle=sky;c.fillRect(0,0,640,360);
-for(let layer=0;layer<3;layer++){let spacing=layer===0?52:layer===1?90:134,base=layer===0?far:layer===1?mid:soil;c.fillStyle=base;c.globalAlpha=layer===1?.66:.9;for(let i=-1;i<Math.ceil(640/spacing)+1;i++){let x=i*spacing+noise(i+seed,layer)%28,h=110+noise(i+seed,layer+8)%120,y=310-h,w=layer===2?13:5+layer*3;P(c,base,[[x-w,311],[x-3,y+17],[x+3,y],[x+w,y+25],[x+w+5,311]]);for(let j=0;j<3;j++){const d=j%2?1:-1,a=y+22+j*33;L(c,base,x,a,x+d*(24+noise(i,j)%35),a-20,layer===2?6:3);}for(let j=0;j<3;j++){const d=j%2?1:-1;P(c,base,[[x,242+j*13],[x+d*24,278],[x+d*45,310],[x+d*31,310],[x+d*12,284]]);}for(let j=0;j<7;j++){const cx=x+(noise(i+seed,j)%60)-30,cy=y-7+(noise(i,j+4)%42);R(c,base,cx,cy,14+noise(j,i)%19,7+noise(i,j)%10);}}}c.globalAlpha=1;
-if(r.region===2||r.region===3){R(c,"#1d4b50",0,278,640,34);for(let i=0;i<42;i++){let x=(i*37+Math.floor(t*11))%640,y=283+noise(i,seed)%25;R(c,i%3?"#38646a":"#648e86",x,y,6+noise(i,4)%25,1);}}
-const platform=(x,y,w,h=12)=>{R(c,soil,x,y,w,h);R(c,edge,x,y,w,3);for(let i=0;i<w;i+=5){let z=noise(x+i,y+seed);R(c,z%3===0?mid:far,x+i,y+4+z%Math.max(1,h-5),Math.min(4,w-i),1);if(z%8===0)R(c,mid,x+i,y-2,2,2);}};
-const hasDown=r.doors.some(d=>d.dir==="down");if(hasDown){platform(0,312,275,48);platform(365,312,275,48);}else platform(0,312,640,48);
-for(const [x,y,w] of r.platforms)platform(x,y,w);if(r.doors.some(d=>d.dir==="up"))platform(266,105,108);
-for(let i=0;i<28;i++){let x=noise(i+seed,10)%640,y=48+noise(i,seed)%229;if((i+seed)%4===0){R(c,edge,x+Math.round(Math.sin(t+i)*3),y,1,1);}}
+const [sky,far,mid,soil,edge]=biome[r.region],seed=(r.x+3)*19+(r.y+3)*37;
+const rand=(a,b,n)=>noise(a+seed,b)%n;
+R(c,sky,0,0,640,360);
+for(let y=0;y<312;y+=4){c.globalAlpha=.16+(y/312)*.14;R(c,far,0,y,640,4);}c.globalAlpha=1;
+const cave=r.scene==="cave",water=["lagoon","shore","pier"].includes(r.scene)||r.region===2,canopy=r.scene==="canopy",ruin=["ruin","shrine","arena"].includes(r.scene);
+const sunX=70+rand(5,6,470),sunY=35+rand(8,9,60);
+if(!cave){c.globalAlpha=.2;for(let i=0;i<8;i++){const w=42-i*4;R(c,edge,sunX-w/2,sunY+i*4,w,4);}c.globalAlpha=1;}
+function tree(x,top,width,col,accent,layer){
+const b=311,k=rand(x,layer,19)-9;
+P(c,col,[[x-width-5,b],[x-width*.7,top+50],[x+k-width*.5,top],[x+k+width*.5,top],[x+width,top+75],[x+width+6,b]]);
+for(let j=0;j<3;j++){const side=j%2?1:-1,y=top+18+j*39,len=25+rand(x+j,layer+2,43);
+P(c,col,[[x-width*.35,y+10],[x+side*len,y-15],[x+side*(len+12),y-35],[x+side*len,y-5],[x+width*.5,y+17]]);
+for(let a=0;a<4;a++){let dx=x+side*len+rand(x+a,layer,30)-15,dy=y-25+rand(a,x,20);P(c,col,[[dx-13,dy],[dx-6,dy-7],[dx+11,dy-8],[dx+18,dy-1],[dx+9,dy+6],[dx-7,dy+8]]);}}
+for(let j=0;j<4;j++){const d=j%2?1:-1,by=220+j*11,rx=x+d*(34+rand(x,j,40));P(c,col,[[x-width*.55,by],[x+d*17,by+26],[rx,b-4],[rx+d*11,b],[rx-d*7,b],[x+d*7,by+39],[x-width*.6,by+14]]);}
+if(layer===2){for(let j=0;j<17;j++){const xx=x-width*.55+rand(x,j,Math.max(2,Math.floor(width))),yy=top+rand(j,x,Math.max(2,310-top));R(c,accent,xx,yy,1,3+rand(j,3,12));}for(let j=0;j<4;j++){const d=j%2?1:-1;L(c,accent,x+d*4,229+j*13,x+d*(17+j*7),278+j*6,1);}}
+}
+for(let layer=0;layer<3;layer++){const spacing=[51,91,145][layer],col=[far,mid,soil][layer];c.globalAlpha=[.76,.72,.92][layer];
+for(let i=-1;i<Math.ceil(640/spacing)+1;i++){let x=i*spacing+rand(i,layer,35),top=(canopy?-30:35)+rand(i,layer+8,95);tree(x,top,5+layer*5,col,edge,layer);}
+}c.globalAlpha=1;
+if(cave){P(c,soil,[[0,0],[640,0],[640,91],[583,56],[548,70],[495,35],[425,66],[370,38],[324,81],[280,44],[212,69],[150,26],[86,65],[0,96]]);for(let i=0;i<16;i++){let x=i*42+rand(i,5,12),h=27+rand(i,8,47);P(c,far,[[x,10],[x+18,10],[x+12,h],[x+8,h+14]]);L(c,edge,x+4,17,x+8,h-7,1);}}
+if(water){R(c,"#234b50",0,292,640,48);for(let y=296;y<342;y+=4){for(let i=0;i<16;i++){let x=(i*43+rand(i,y,32))%640;R(c,y%8===0?"#477a77":"#315e62",x,y,7+rand(i,y,22),1);}}}
+if(ruin){const cx=210+rand(2,3,200);for(let i=0;i<4;i++){let x=cx-93+i*60;R(c,soil,x,106,32,206);R(c,mid,x+3,110,23,196);R(c,far,x+21,110,7,198);for(let y=120;y<302;y+=22){R(c,soil,x+3,y,27,2);R(c,edge,x+4,y-2,12,1);}R(c,mid,x-5,100,42,12);}P(c,soil,[[cx-117,100],[cx-80,62],[cx+85,62],[cx+130,100],[cx+109,113],[cx-108,113]]);for(let i=0;i<10;i++){R(c,mid,cx-86+i*17,81+(i%2)*7,12,4);}if(r.scene==="shrine"){P(c,far,[[cx-34,292],[cx-24,237],[cx,208],[cx+24,237],[cx+34,292]]);P(c,edge,[[cx-5,232],[cx,218],[cx+5,232],[cx,246]]);}}
+if(r.scene==="pier"||r.scene==="bridge"){for(let i=0;i<4;i++){let x=36+i*187;L(c,soil,x,251,x-9,326,12);L(c,edge,x-2,253,x-10,310,2);}for(let i=0;i<3;i++)L(c,mid,42+i*190,240,224+i*190,245,3);}
+if(r.scene==="dunes"){for(let j=0;j<4;j++){let x=j*180-35;P(c,mid,[[x,301],[x+36,257],[x+88,241],[x+143,261],[x+211,301]]);for(let i=0;i<12;i++)R(c,edge,x+30+rand(i,j,115),270+rand(j,i,23),2,1);}}
+if(r.scene==="nest"){const [x,y]=r.nest;P(c,soil,[[x-34,312],[x-22,283],[x-12,288],[x,274],[x+13,288],[x+25,279],[x+36,312]]);for(let i=0;i<10;i++){let xx=x-26+rand(i,3,52);L(c,mid,xx,308,xx+rand(i,9,13)-6,288+rand(i,5,13),2);}}
+function ledge(x,y,w,h=14,ground=false){
+R(c,soil,x,y,w,h);R(c,far,x,y+3,w,h-3);
+for(let i=0;i<w;i+=4){const v=rand(x+i,y,12);R(c,v<4?soil:mid,x+i,y+4+v%Math.max(1,h-4),Math.min(w-i,3),1);if(v<3&&h>10)R(c,soil,x+i,y+h-4,3,3);}
+for(let i=0;i<w;i+=7){const v=rand(x+i,y+9,5);R(c,edge,x+i,y,Math.min(w-i,7),2+v%2);R(c,mid,x+i,y+3,Math.min(w-i,5),2);if(v===0){R(c,mid,x+i+1,y-4,2,4);R(c,edge,x+i+2,y-5,3,2);}if(!ground&&v===1){L(c,soil,x+i,y+h-2,x+i-4,y+h+7,3);}}
+if(!ground){R(c,sky,x,y+h,w,1);R(c,mid,x+1,y+5,Math.max(0,w-2),1);}
+}
+const cuts=[...r.basins.map(([a,b])=>[a,b,340]),...(r.doors.some(d=>d.dir==="down")?[[275,365,360]]:[])].sort((a,b)=>a[0]-b[0]);
+let cursor=0;for(const [a,b,y] of cuts){if(a>cursor)ledge(cursor,312,a-cursor,48,true);if(y<360){R(c,water?"#284e53":far,a,312,b-a,y-312);ledge(a,y,b-a,360-y,true);R(c,soil,a,312,2,y-312);R(c,soil,b-2,312,2,y-312);}cursor=Math.max(cursor,b);}if(cursor<640)ledge(cursor,312,640-cursor,48,true);
+for(const [x,y,w] of [...r.platforms,...r.climb])ledge(x,y,w);
+for(let i=0;i<28;i++){let x=rand(i,10,640),y=48+rand(i,11,229);if(i%4===0){R(c,edge,x,y,1,1);}}
+for(let i=0;i<10;i++){const x=rand(i,47,640);if(cuts.some(([a,b])=>x>=a&&x<=b))continue;const h=8+rand(i,31,20);L(c,mid,x,312,x-5,312-h,2);P(c,mid,[[x-5,312-h], [x-14,307-h],[x-11,312-h],[x-2,318-h]]);P(c,edge,[[x-3,312-h],[x+5,307-h],[x+9,309-h],[x,316-h]]);}
 }
