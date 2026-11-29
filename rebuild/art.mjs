@@ -1,3 +1,4 @@
+import {renderHeroFrame,renderFlySprite,spritesReady} from "./sprite-render.mjs";
 // Arte original construída em resolução nativa. Atlases gerados uma vez, sem suavização.
 const P=(c,color,pts)=>{c.fillStyle=color;c.beginPath();c.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);c.closePath();c.fill()};
 const R=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
@@ -56,16 +57,16 @@ c.restore();
 }
 export function makeArt(){
 const atlases=new Map();
-return {atlases,forms,states,frames};
+return {atlases,forms,states,frames,usingOriginal:spritesReady()};
 }
 export function getAtlas(art,id){
-if(!art.forms.includes(id))throw Error("Forma inválida");
-if(!art.atlases.has(id)){const atlas=spriteCanvas(96*frames,96*states.length),pc=atlas.getContext("2d");pc.imageSmoothingEnabled=false;for(let j=0;j<states.length;j++)for(let k=0;k<frames;k++){pc.save();pc.translate(k*96,j*96);frog(pc,id,states[j],k);pc.restore();}if(art.atlases.size>=3)art.atlases.delete(art.atlases.keys().next().value);art.atlases.set(id,atlas);}return art.atlases.get(id);}
+if(!art.forms.includes(id))throw Error("Forma inválida");if(art.usingOriginal!==spritesReady()){art.atlases.clear();art.usingOriginal=spritesReady();}
+if(!art.atlases.has(id)){const atlas=spriteCanvas(96*frames,96*states.length),pc=atlas.getContext("2d");pc.imageSmoothingEnabled=false;for(let j=0;j<states.length;j++)for(let k=0;k<frames;k++){pc.save();pc.translate(k*96,j*96);if(!renderHeroFrame(pc,id,states[j],k,frames))frog(pc,id,states[j],k);pc.restore();}if(art.atlases.size>=3)art.atlases.delete(art.atlases.keys().next().value);art.atlases.set(id,atlas);}return art.atlases.get(id);}
 export function drawPlayer(c,art,s){const p=s.player;if(p.inv>0&&Math.floor(s.clock*18)%2)return;
 let state=s.aim?(s.aim.kind==="fly"&&s.aim.t>s.aim.max*.75?"swallow":"tongue"):s.transform>0?"transform":p.roll>0?"roll":s.attack?(s.attack.kind==="normal"?(s.attack.type==="kick"?"kick":s.attack.type==="air"?"air":s.attack.combo===2?"punch2":"punch"):s.attack.kind):s.anchor?"swing":p.inv>.55?"hurt":p.land>0?"land":!p.ground?p.vy<0?"jump":"fall":Math.abs(p.vx)>25?"run":"idle";
 const j=art.states.indexOf(state),k=s.attack?Math.min(frames-1,Math.floor(s.attack.t/s.attack.max*frames)):state==="transform"?Math.min(frames-1,Math.floor((1-s.transform/.52)*frames)):state==="land"?Math.min(frames-1,Math.floor((1-p.land/.15)*frames)):Math.floor(s.clock*(state==="run"?19:12))%frames;
 c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1);c.globalAlpha=p.stealth>0?.48:1;c.drawImage(getAtlas(art,s.form),Math.max(0,k)*96,j*96,96,96,-32,-58,64,64);c.restore();}
-export function drawFly(c,fly,form,time){let x=Math.round(fly.x),y=Math.round(fly.y),wing=Math.sin(time*34),col=form.color,id=fly.id;const [dark,shade,skin,light]=shades[id];c.save();c.translate(x,y);const w=id==="eco"?17:id==="lama"?8:id==="vento"?19:13,h=id==="sal"?12:8,dy=wing*4;
+export function drawFly(c,fly,form,time){if(renderFlySprite(c,fly,time))return;let x=Math.round(fly.x),y=Math.round(fly.y),wing=Math.sin(time*34),col=form.color,id=fly.id;const [dark,shade,skin,light]=shades[id];c.save();c.translate(x,y);const w=id==="eco"?17:id==="lama"?8:id==="vento"?19:13,h=id==="sal"?12:8,dy=wing*4;
 P(c,shade,[[-2,-2],[-w,-h+dy],[-w-2,-3],[-9,2],[-3,3]]);P(c,light,[[-3,-2],[-w+1,-h+dy+1],[-w,-3],[-8,1]]);P(c,shade,[[2,-2],[w,-h+dy],[w+2,-3],[9,2],[3,3]]);P(c,light,[[3,-2],[w-1,-h+dy+1],[w,-3],[8,1]]);
 L(c,shade,-4,-1,-w+3,-h+dy+2,1);L(c,shade,4,-1,w-3,-h+dy+2,1);
 P(c,dark,[[-7,-5],[3,-8],[8,-3],[6,7],[-4,9],[-9,1]]);P(c,skin,[[-5,-4],[3,-6],[6,-2],[4,6],[-3,7],[-7,1]]);R(c,light,1,-4,3,3);R(c,"#27252e",2,-3,1,1);L(c,col,-4,-5,-8,-10);L(c,col,3,-5,7,-10);
