@@ -1,4 +1,4 @@
-import {WORLD,validateWorld} from "../world.mjs";
+import {WORLD,validateWorld,nextObjective} from "../world.mjs";
 import {createGame} from "../engine.mjs";
 import {test} from "node:test";
 function checks(WORLD,validateWorld,createGame){
@@ -17,3 +17,23 @@ results.push("transições de fases e derrota dos dois chefes em cenários isola
 return results;
 }
 test("Motor e progressão de MAC",()=>{for(const result of checks(WORLD,validateWorld,createGame))console.log("OK:",result);});
+
+function navigationChecks(WORLD,createGame,nextObjective){
+const assert=(x,msg)=>{if(!x)throw Error(msg);};
+let g=createGame(WORLD),hint=nextObjective(WORLD,g.state);assert(hint.fly==="vento"&&hint.path[0].dir==="right","Brisa não orientada");
+for(const r of WORLD.rooms.filter(r=>r.fly)){
+g=createGame(WORLD,{version:1,checkpoint:r.id,forms:["base"],visited:[],bosses:[],gates:[]});const s=g.state,p=s.player;
+p.x=r.nest[0]+65;p.y=r.basins.some(([a,b])=>p.x>a&&p.x<b)?340:312;p.face=1;p.ground=true;
+assert(g.tongue(),"Alcance "+r.fly);
+for(let i=0;i<30;i++)g.step();
+assert(s.forms.has(r.fly)&&s.form===r.fly,"Captura "+r.fly);
+assert(s.transform>0,"Animação de transformação "+r.fly);
+}
+g=createGame(WORLD,{version:1,checkpoint:"B01",forms:["base"],visited:[],bosses:[],gates:[]});
+g.state.player.x=320;g.state.player.y=312;g.state.player.ground=true;
+for(let i=0;i<3;i++){g.step({jump:true,up:true},{jump:true});for(let n=0;n<38;n++){g.step({jump:true,up:true});if(g.state.room==="A06")break;}if(g.state.room==="A06")break;}
+assert(g.state.room==="A06","Subida real pela escada de plataformas");
+assert(WORLD.rooms.filter(r=>r.scene).length===42,"identidade das salas");assert(WORLD.rooms.filter(r=>r.basins.length).length>=10,"depressões");
+return "10 moscas capturáveis do chão, auto-mira, objetivo inicial e subida por saltos testados";
+}
+test("Orientação, captura e plataformas verticais",()=>console.log(navigationChecks(WORLD,createGame,nextObjective)));
