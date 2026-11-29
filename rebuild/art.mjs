@@ -4,24 +4,27 @@ const R=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.roun
 const L=(c,color,x,y,x2,y2,w=1)=>{c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(Math.round(x),Math.round(y));c.lineTo(Math.round(x2),Math.round(y2));c.stroke()};
 const shades={
 base:["#263a31","#4c6034","#81934b","#b2bc65"],vento:["#21463d","#498f7d","#a3d5ba","#e4f6dc"],areia:["#493c2c","#9c744c","#c79d61","#e8c693"],agua:["#133e4d","#277b91","#50b9c9","#ace4dd"],lama:["#352e2a","#624b37","#947050","#c0a177"],raizes:["#293d2a","#526d3d","#819b51","#bdc881"],trovao:["#42392a","#987535","#d7b746","#fff098"],veneno:["#3d2b46","#79548b","#ac74b3","#d8e99b"],eco:["#533942","#a35e62","#dd9a8a","#f8c7a6"],sombra:["#20233d","#44476e","#7572aa","#aaa5d4"],sal:["#3c5260","#899eab","#d4dfdb","#f7f3d9"]};
-const forms=Object.keys(shades),frames=8,states=["idle","run","jump","fall","punch","kick","q","e","r","roll","hurt","tongue"];
+const forms=Object.keys(shades),frames=12,states=["idle","run","jump","fall","punch","punch2","kick","air","q","e","r","roll","hurt","tongue","swing","swallow","transform","land"];
 function spriteCanvas(w,h){let c=document.createElement("canvas");c.width=w;c.height=h;return c;}
 function frog(c,id,state,k){
 const [outline,shade,skin,light]=shades[id],phase=k/frames*Math.PI*2,t=Math.sin(phase),u=Math.cos(phase);
 const bulky=id==="lama"||id==="areia"||id==="sal",slim=id==="vento"||id==="sombra"||id==="trovao",wide=bulky?4:slim?-2:0;
 let dy=state==="run"?Math.abs(t)*-2:state==="idle"?Math.round(t):state==="jump"?-5:state==="fall"?-2:state==="roll"?10:0;
-const punch=state==="punch"||state==="q"||state==="e"||state==="r",kick=state==="kick",attack=Math.sin(Math.PI*k/(frames-1)),step=state==="run"?t*12:0;
+const skill=["q","e","r"].includes(state),attack=Math.sin(Math.PI*k/(frames-1)),punch=state==="punch"||state==="punch2"||(skill&&!["vento","agua","lama","sombra"].includes(id)),kick=state==="kick"||state==="air"||(skill&&["vento","agua","lama","sombra"].includes(id)),step=state==="run"?t*15:0;
+const airborne=["jump","fall","air","swing"].includes(state),crouch=state==="roll"||state==="land"||(id==="areia"&&state==="q"),cast=skill&&(id==="eco"||id==="raizes"||id==="sal"||state==="r");
+if(crouch)dy+=Math.round(attack*7);if(state==="hurt")dy+=Math.round(attack*4);if(state==="transform"||state==="swallow")dy-=Math.round(attack*5);
 let x=47,y=58+dy;
 c.save();c.translate(x,y);
 const leg=(hx,hy,kx,ky,fx,fy,back=false)=>{L(c,outline,hx,hy,kx,ky,12);L(c,back?"#8d998a":"#d4d6b9",hx,hy,kx,ky,9);L(c,outline,kx,ky,fx,fy,11);L(c,back?"#bbc1aa":"#f2efd4",kx,ky,fx,fy,8);L(c,back?shade:skin,fx-1,fy,fx+9,fy+1,6);L(c,light,fx+4,fy-1,fx+10,fy-1,1);};
-leg(-7,5,-13-step*.5,15,Math.round(-14+step),27-dy,true);
-leg(7,6,kick?11+attack*15:12+step*.5,kick?5-attack*7:17,kick?18+attack*24:9-step,kick?8-attack*12:28-dy);
+leg(-7,5,-13-step*.5,airborne?14-attack*8:15,Math.round(-14+step+(airborne?6:0)),airborne?20:27-dy,true);
+leg(7,6,kick?11+attack*15:12+step*.5,kick?5-attack*7:airborne?12:17,kick?18+attack*24:9-step+(airborne?-4:0),kick?8-attack*12:airborne?17+attack*4:28-dy);
+if(state==="run"){L(c,"#788b83",6,10,12+step*.2,17,2);L(c,"#faf0d1",-7,10,-10-step*.3,17,2);}
 P(c,outline,[[-16-wide,-21],[-10,-29],[9,-29],[17+wide,-19],[19+wide,2],[9,10],[-10,9],[-19-wide,0]]);
 P(c,shade,[[-14-wide,-19],[-9,-25],[8,-25],[15+wide,-16],[15+wide,0],[8,6],[-12,4]]);
 P(c,skin,[[-7,-22],[10,-21],[13+wide,-9],[7,4],[-5,3],[-10,-10]]);
 R(c,"#efe8c5",-16-wide,2,32+wide*2,6);R(c,"#a7ad97",-14,7,28,3);L(c,"#b18c4c",-13,4,13,4,2);L(c,"#d7b66b",8,5,14+Math.round(t*2),16,2);
-const ax=punch?18+attack*21:18-step*.3,ay=punch?-15-attack*2:-2+step*.45;
-L(c,outline,-9,-16,-19,-5,9);L(c,shade,-9,-16,-19,-5,6);L(c,outline,10,-17,ax,ay,11);L(c,skin,10,-17,ax,ay,8);L(c,light,ax-1,ay-2,ax+3,ay-1,3);
+const ax=state==="swing"?15:cast?22+attack*8:punch?15+attack*(state==="punch2"?26:20):18-step*.3,ay=state==="swing"?-45:cast?-25-attack*8:punch?-15+(state==="punch2"?attack*8:-attack*2):-2+step*.45;
+L(c,outline,-9,-16,cast?-22:-19+step*.35,cast?-31:-5-step*.35,9);L(c,shade,-9,-16,cast?-22:-19+step*.35,cast?-31:-5-step*.35,6);L(c,outline,10,-17,ax,ay,11);L(c,skin,10,-17,ax,ay,8);L(c,light,ax-1,ay-2,ax+3,ay-1,3);
 R(c,"#39734b",ax-4,ay-3,2,6);R(c,"#d3bd4c",ax-2,ay-3,2,6);R(c,"#b94e42",ax,ay-3,2,6);
 P(c,outline,[[-22-wide,-36],[-15,-46],[1,-49],[13,-45],[22+wide,-36],[25+wide,-27],[20,-21],[-9,-21],[-22-wide,-27]]);
 P(c,shade,[[-19-wide,-36],[-13,-43],[3,-46],[14,-42],[21+wide,-34],[22+wide,-28],[16,-24],[-10,-24],[-19,-29]]);
@@ -39,15 +42,44 @@ if(id==="trovao"){P(c,light,[[-19,-33],[-26,-46],[-20,-43],[-17,-50],[-10,-44],[
 if(id==="veneno"){R(c,light,-19,-26,7,6);R(c,skin,-17,-24,3,2);R(c,light,12,-18,5,5);}
 if(id==="eco"){P(c,outline,[[0,-22],[15,-25],[21,-18],[18,-9],[7,-6],[0,-13]]);P(c,light,[[3,-21],[13,-22],[18,-17],[15,-11],[7,-10],[3,-14]]);}
 if(id==="sombra"){P(c,outline,[[-16,-17],[-30,-25],[-28,-8],[-18,2]]);R(c,"#f0d9ad",6,-38,5,2);}
-if(state==="tongue"){R(c,outline,16,-29,7,5);R(c,"#c77e8a",18,-27,6,2);}
+if(state==="tongue"||state==="swallow"){R(c,outline,15,-29,9,Math.round(4+attack*3));R(c,"#c77e8a",18,-27,6,Math.round(2+attack*2));}
+if(state==="swallow"){R(c,light,-2,-22,5,Math.round(3+attack*5));}
+if(state==="transform"){for(let i=0;i<8;i++){let angle=i*Math.PI/4+k*.25;R(c,light,Math.cos(angle)*(19+attack*15),-18+Math.sin(angle)*(25+attack*10),2,2);}}
+if(cast){for(let i=0;i<5;i++){let a=-18+i*7;R(c,light,a,-50-Math.round(attack*(3+i%3)),2,2);}}
+if(skill&&id==="eco"){P(c,light,[[1,-20],[15,-22],[20+attack*6,-11],[12,-5],[3,-10]]);}
+if(skill&&id==="trovao"){L(c,light,ax,ay,ax-7,ay-12,2);L(c,light,ax-7,ay-12,ax+2,ay-17,2);}
+if(skill&&id==="sal"){P(c,light,[[ax-4,ay],[ax+2,ay-12],[ax+6,ay],[ax+1,ay+5]]);}
+if(skill&&id==="raizes"){L(c,light,ax,ay,ax+8,ay-9,3);L(c,skin,ax+8,ay-9,ax+12,ay-3,2);}
+if(skill&&id==="veneno"){R(c,light,-21,-27,5+Math.round(attack*3),6);R(c,light,12,-21,5,4);}
+if(skill&&id==="agua"){L(c,light,-20,-6,-27,-15,3);L(c,light,10,-31,19,-40,2);}
 c.restore();
 }
 export function makeArt(){
 const atlases=new Map();
 return {atlases,forms,states,frames};
 }
-export function drawPlayer(c,art,s){const p=s.player;if(p.inv>0&&Math.floor(s.clock*18)%2)return;let state=s.aim?"tongue":p.roll>0?"roll":s.attack?(s.attack.kind==="normal"?s.attack.type==="kick"?"kick":"punch":s.attack.kind):!p.ground?p.vy<0?"jump":"fall":Math.abs(p.vx)>25?"run":"idle";let i=art.forms.indexOf(s.form),j=art.states.indexOf(state),k=s.attack?Math.min(7,Math.floor(s.attack.t/s.attack.max*8)):Math.floor(s.clock*(state==="run"?14:7))%8;c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1);c.globalAlpha=p.stealth>0?.48:1;if(!art.atlases.has(s.form)){const atlas=spriteCanvas(96*frames,96*states.length),pc=atlas.getContext("2d");pc.imageSmoothingEnabled=false;for(let j=0;j<states.length;j++)for(let k=0;k<frames;k++){pc.save();pc.translate(k*96,j*96);frog(pc,s.form,states[j],k);pc.restore();}if(art.atlases.size>=3)art.atlases.delete(art.atlases.keys().next().value);art.atlases.set(s.form,atlas);}c.drawImage(art.atlases.get(s.form),k*96,j*96,96,96,-32,-58,64,64);c.restore();}
-export function drawFly(c,fly,form,time){let x=Math.round(fly.x),y=Math.round(fly.y),wing=Math.sin(time*34),col=form.color;c.save();c.translate(x,y);P(c,"#b5d0c7",[[-2,-2],[-12,-9-wing*3],[-15,-4],[-9,1],[-3,2]]);P(c,"#deeee0",[[2,-2],[12,-9-wing*3],[15,-4],[9,1],[3,2]]);P(c,"#26322b",[[-6,-5],[3,-7],[7,-2],[5,6],[-4,7],[-8,1]]);R(c,col,-5,-4,10,9);R(c,"#f5e7be",1,-4,3,3);R(c,"#27252e",2,-3,1,1);L(c,col,-4,-5,-8,-9);L(c,col,3,-5,7,-9);R(c,"#f2dca1",-2,5,5,1);c.restore();}
+export function getAtlas(art,id){
+if(!art.forms.includes(id))throw Error("Forma inválida");
+if(!art.atlases.has(id)){const atlas=spriteCanvas(96*frames,96*states.length),pc=atlas.getContext("2d");pc.imageSmoothingEnabled=false;for(let j=0;j<states.length;j++)for(let k=0;k<frames;k++){pc.save();pc.translate(k*96,j*96);frog(pc,id,states[j],k);pc.restore();}if(art.atlases.size>=3)art.atlases.delete(art.atlases.keys().next().value);art.atlases.set(id,atlas);}return art.atlases.get(id);}
+export function drawPlayer(c,art,s){const p=s.player;if(p.inv>0&&Math.floor(s.clock*18)%2)return;
+let state=s.aim?(s.aim.kind==="fly"&&s.aim.t>s.aim.max*.75?"swallow":"tongue"):s.transform>0?"transform":p.roll>0?"roll":s.attack?(s.attack.kind==="normal"?(s.attack.type==="kick"?"kick":s.attack.type==="air"?"air":s.attack.combo===2?"punch2":"punch"):s.attack.kind):s.anchor?"swing":p.inv>.55?"hurt":p.land>0?"land":!p.ground?p.vy<0?"jump":"fall":Math.abs(p.vx)>25?"run":"idle";
+const j=art.states.indexOf(state),k=s.attack?Math.min(frames-1,Math.floor(s.attack.t/s.attack.max*frames)):state==="transform"?Math.min(frames-1,Math.floor((1-s.transform/.52)*frames)):state==="land"?Math.min(frames-1,Math.floor((1-p.land/.15)*frames)):Math.floor(s.clock*(state==="run"?19:12))%frames;
+c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(p.face,1);c.globalAlpha=p.stealth>0?.48:1;c.drawImage(getAtlas(art,s.form),Math.max(0,k)*96,j*96,96,96,-32,-58,64,64);c.restore();}
+export function drawFly(c,fly,form,time){let x=Math.round(fly.x),y=Math.round(fly.y),wing=Math.sin(time*34),col=form.color,id=fly.id;const [dark,shade,skin,light]=shades[id];c.save();c.translate(x,y);const w=id==="eco"?17:id==="lama"?8:id==="vento"?19:13,h=id==="sal"?12:8,dy=wing*4;
+P(c,shade,[[-2,-2],[-w,-h+dy],[-w-2,-3],[-9,2],[-3,3]]);P(c,light,[[-3,-2],[-w+1,-h+dy+1],[-w,-3],[-8,1]]);P(c,shade,[[2,-2],[w,-h+dy],[w+2,-3],[9,2],[3,3]]);P(c,light,[[3,-2],[w-1,-h+dy+1],[w,-3],[8,1]]);
+L(c,shade,-4,-1,-w+3,-h+dy+2,1);L(c,shade,4,-1,w-3,-h+dy+2,1);
+P(c,dark,[[-7,-5],[3,-8],[8,-3],[6,7],[-4,9],[-9,1]]);P(c,skin,[[-5,-4],[3,-6],[6,-2],[4,6],[-3,7],[-7,1]]);R(c,light,1,-4,3,3);R(c,"#27252e",2,-3,1,1);L(c,col,-4,-5,-8,-10);L(c,col,3,-5,7,-10);
+for(let i=0;i<3;i++){R(c,shade,-5+i*3,3+i%2,2,2);}
+if(id==="areia"||id==="sal"){for(let i=0;i<3;i++)P(c,light,[[-5+i*4,3],[-3+i*4,-3],[-1+i*4,3]]);}
+if(id==="raizes"){P(c,light,[[-4,-6],[-7,-15],[1,-12],[1,-7]]);}
+if(id==="agua"){R(c,light,-2,7,3,5);R(c,skin,0,12,2,2);}
+if(id==="trovao"){L(c,light,-5,7,-9,12,2);L(c,light,-9,12,-4,14,1);}
+if(id==="veneno"){R(c,light,-4,3,2,2);R(c,light,1,5,2,2);}
+if(id==="eco"){R(c,light,-6,6,11,2);R(c,shade,-3,8,6,2);}
+if(id==="sombra"){L(c,dark,-w,-3,-w-3,3,2);L(c,dark,w,-3,w+3,3,2);}
+if(id==="vento"){L(c,light,-8,7,-16,7,1);L(c,light,-10,10,-21,10,1);}
+if(id==="lama"){R(c,shade,-5,7,3,4);R(c,shade,3,8,2,3);}
+c.restore();}
 export function drawEnemy(c,e,time){if(!e||e.hp<=0)return;let x=Math.round(e.x),y=Math.round(e.y),s=Math.sin(time*(e.stage==="strike"?19:8)),boss=e.id==="rastro"||e.id==="varko";c.save();c.translate(x,y);c.scale(e.face,1);if(e.flash>0)c.globalAlpha=.55;
 if(e.id==="garca"){L(c,"#413e3a",-9,-8,-15,0,3);L(c,"#413e3a",3,-8,9,0,3);P(c,"#e5e5d7",[[-19,-24],[-7,-32],[11,-27],[17,-18],[2,-9],[-17,-13]]);P(c,"#99adac",[[-15,-23],[-24,-30-12*s],[-4,-19],[3,-13]]);L(c,"#e9e4d5",10,-23,17,-42,7);L(c,"#e9e4d5",17,-42,25,-44,9);P(c,"#c9a95b",[[29,-45],[43,-42],[28,-39]]);R(c,"#242d2b",24,-45,2,2);}
 else if(e.id==="aranha"||e.id==="barata"){let bug=e.id==="barata",n=bug?3:4;for(let i=0;i<n;i++){let z=-15+i*8;L(c,"#231d1d",z,-13,z-12,-22+s*(i%2?3:-3),3);L(c,"#584d37",z-12,-22+s*(i%2?3:-3),z-15,0,2);L(c,"#352c25",z+3,-12,z+14,-23-s*(i%2?3:-3),3);L(c,"#81654a",z+14,-23-s*(i%2?3:-3),z+19,0,2);}P(c,"#261f1c",[[-22,-14],[-16,-26],[6,-26],[18,-16],[15,-7],[-17,-7]]);P(c,bug?"#76664d":"#8b5e46",[[-18,-15],[-12,-23],[6,-23],[15,-15],[10,-10],[-16,-10]]);L(c,"#ba9c72",-13,-21,9,-12,1);R(c,"#e3a15a",13,-16,3,2);}
