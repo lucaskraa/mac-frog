@@ -28,5 +28,7 @@ jobs:
         if: always()
         with:
           name: mac-manguezal-browser-screenshots
-          path: rebuild-*.png
+          path: |
+            rebuild-*.png
+            rebuild-art-export/**
           if-no-files-found: warn
